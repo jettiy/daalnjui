@@ -1,0 +1,66 @@
+{
+  "configVersion": 1,
+  "apiKey": "",
+  "baseURL": "https://api.z.ai/api/coding/paas/v4",
+  "modelName": "glm-4.7",
+  "interval": 30,
+  "chatGap": 5,
+  "emotionFrequency": 30,
+  "enabledEmotions": [],
+  "maxTokensMultiplier": 1,
+  "model": {
+    "type": "image",
+    "folderPath": "",
+    "modelJsonFile": "",
+    "copyToUserData": false,
+    "userDataModelPath": "",
+    "staticImagePath": "assets/docomon.png",
+    "bottomAlignOffset": 0.5,
+    "gifExpressions": {},
+    "paramMapping": {
+      "angleX": null,
+      "angleY": null,
+      "angleZ": null,
+      "bodyAngleX": null,
+      "eyeBallX": null,
+      "eyeBallY": null
+    },
+    "hasExpressions": false,
+    "expressions": [],
+    "expressionDurations": {},
+    "defaultExpressionDuration": 5000,
+    "canvasYRatio": 0.6,
+    "motionEmotions": [],
+    "motionDurations": {},
+    "defaultMotionDuration": 3000
+  },
+  "bubble": {
+    "frameImagePath": ""
+  },
+  "appIcon": "",
+  "enhance": {
+    "enabled": false,
+    "memory": { "enabled": false, "retentionDays": 30 },
+    "search": { "enabled": false, "provider": "custom", "customUrl": "", "customApiKey": "", "maxFrequencyMs": 30000, "minFocusSeconds": 10 },
+    "knowledge": { "enabled": false, "minIntervalMs": 60000, "maxIntervalMs": 3600000 },
+    "vlm": { "enabled": false, "baseIntervalMs": 15000, "maxIntervalMs": 60000, "minFocusSeconds": 10 },
+    "knowledgeAcq": { "enabled": false, "minFocusSeconds": 60, "termCooldownMs": 3600000, "maxTermsPerTopic": 15, "maxSearchesPerRequest": 2, "retentionDays": 30 }
+  },
+  "allowSimultaneous": true,
+  "activeCharacterId": "pixelsage-default",
+  "characters": [
+    { "id": "pixelsage-default" }
+  ],
+  "tts": {
+    "styleId": 0,
+    "speedScale": 1,
+    "pitchScale": 0,
+    "volumeScale": 1,
+    "audioMode": "tts",
+    "vvmFiles": ["0.vvm"],
+    "gpuMode": false,
+    "defaultPhrases": []
+  },
+  "uiLanguage": "ko",
+  "activeAgentId": "general"
+}

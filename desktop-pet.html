@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>다앎쥐</title>
+    <style>
+        :root {
+            --bubble-yellow: linear-gradient(135deg, #fff3a3, #ffe066);
+            --bubble-border: #f0c674;
+            --bubble-text: #3a2a0a;
+            --bubble-shadow: rgba(240, 198, 116, 0.45);
+            --glass-bg: rgba(20, 28, 46, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --accent: #7ee787;
+            --text-primary: #e6edf3;
+            --text-secondary: #9ba8c4;
+            --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-app-region: no-drag; }
+        html, body {
+            width: 100%; height: 100%;
+            background: transparent;
+            overflow: hidden;
+            user-select: none;
+            -webkit-app-region: drag; /* 빈 영역은 드래그 */
+            font-family: -apple-system, 'Segoe UI', system-ui, 'Malgun Gothic', sans-serif;
+        }
+
+        /* ============================================================
+           전체 레이아웃: 3구역 (말풍선 / 마스코트 / 입력창)
+           ============================================================ */
+        #app {
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* ============================================================
+           상단: 노란 말풍선 (답변이 있을 때만)
+           ============================================================ */
+        #bubble-zone {
+            width: 100%;
+            min-height: 0;
+            display: flex;
+            justify-content: center;
+            padding: 6px 8px 0;
+            -webkit-app-region: no-drag;
+        }
+        #yellow-bubble {
+            display: none;
+            max-width: 92%;
+            max-height: 180px;
+            overflow-y: auto;
+            background: var(--bubble-yellow);
+            border: 1.5px solid var(--bubble-border);
+            border-radius: 16px;
+            padding: 10px 14px;
+            color: var(--bubble-text);
+            font-size: 12px;
+            line-height: 1.5;
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 4px 16px var(--bubble-shadow);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            animation: bubbleIn 0.3s var(--ease);
+        }
+        #yellow-bubble.show { display: block; }
+        #yellow-bubble.fading {
+            animation: bubbleOut 0.25s var(--ease) forwards;
+        }
+        @keyframes bubbleIn {
+            0%   { opacity: 0; transform: translateY(-8px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes bubbleOut {
+            0%   { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-8px); }
+        }
+        /* 말풍선 꼬리 (아래쪽) */
+        #yellow-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border: 9px solid transparent;
+            border-top-color: #ffe066;
+            border-bottom: 0;
+        }
+        #yellow-bubble::-webkit-scrollbar { width: 5px; }
+        #yellow-bubble::-webkit-scrollbar-thumb {
+            background: rgba(58, 42, 10, 0.2);
+            border-radius: 3px;
+        }
+        /* 답변 생성 중 표시 */
+        #bubble-thinking {
+            color: var(--bubble-text);
+            opacity: 0.7;
+            font-style: italic;
+        }
+        .dot-anim::after {
+            content: '...';
+            animation: dots 1.2s steps(4, end) infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+
+        /* ============================================================
+           중단: 마스코트
+           ============================================================ */
+        #pet-zone {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            min-height: 0;
+            overflow: hidden;
+        }
+        #pet-container {
+            width: 100%; height: 100%;
+            display: flex; align-items: flex-end; justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        #live2d-canvas {
+            position: absolute; top: 0; left: 0;
+            -webkit-app-region: no-drag;
+        }
+        #static-image {
+            display: none;
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            -webkit-app-region: no-drag;
+            -webkit-user-drag: none;
+            pointer-events: auto;
+        }
+        #placeholder {
+            max-width: 80%; max-height: 80%;
+            object-fit: contain;
+            display: none;
+        }
+
+        /* ============================================================
+           하단: 입력창 + 작은 버튼들
+           ============================================================ */
+        #input-zone {
+            width: 100%;
+            padding: 6px 8px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            -webkit-app-region: no-drag;
+        }
+        #chat-row {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        #inline-input {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            color: var(--text-primary);
+            padding: 7px 14px;
+            font-size: 12px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+        }
+        #inline-input::placeholder { color: var(--text-secondary); }
+        #inline-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(126, 231, 135, 0.2);
+        }
+        #inline-input:disabled { opacity: 0.5; }
+        #inline-send {
+            width: 30px; height: 30px;
+            background: linear-gradient(135deg, var(--accent), #4a8a52);
+            border: 1px solid rgba(126, 231, 135, 0.35);
+            border-radius: 50%;
+            color: #06180a;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.12s var(--ease), box-shadow 0.2s var(--ease);
+            flex-shrink: 0;
+        }
+        #inline-send:hover { transform: scale(1.08); box-shadow: 0 0 14px rgba(126, 231, 135, 0.4); }
+        #inline-send:disabled { opacity: 0.35; cursor: default; transform: none; box-shadow: none; }
+        #inline-stop {
+            display: none;
+            width: 30px; height: 30px;
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.85), #b54545);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 11px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        #inline-stop.active { display: flex; }
+
+        #toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            padding-top: 2px;
+        }
+        .tool-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-size: 10px;
+            padding: 3px 10px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.18s var(--ease);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        /* ============================================================
+           대화 기록 오버레이
+           ============================================================ */
+        #history-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            flex-direction: column;
+            z-index: 200;
+            animation: overlayIn 0.25s var(--ease);
+        }
+        #history-overlay.show { display: flex; }
+        @keyframes overlayIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        #history-header {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        #history-close {
+            margin-left: auto;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0 8px;
+            line-height: 1.4;
+        }
+        #history-close:hover { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35); }
+        #history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+        #history-list::-webkit-scrollbar { width: 5px; }
+        #history-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+        .hist-msg { font-size: 11px; line-height: 1.5; word-wrap: break-word; }
+        .hist-msg.user {
+            background: rgba(126, 231, 135, 0.1);
+            border: 1px solid rgba(126, 231, 135, 0.2);
+            border-radius: 10px;
+            padding: 6px 10px;
+            color: var(--text-primary);
+            align-self: flex-end;
+            max-width: 85%;
+        }
+        .hist-msg.assistant {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 6px 10px;
+            color: var(--text-primary);
+            align-self: flex-start;
+            max-width: 85%;
+        }
+        .hist-empty {
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-align: center;
+            padding: 20px 0;
+            font-style: italic;
+        }
+
+        /* 컨트롤 버튼 (기존 유지, 호버 시만) */
+        .controls {
+            position: absolute; top: 4px; right: 4px;
+            display: flex; gap: 3px;
+            -webkit-app-region: no-drag;
+            opacity: 0; transition: opacity 0.3s;
+            z-index: 100;
+        }
+        #app:hover .controls { opacity: 1; }
+        .ctrl-btn {
+            width: 22px; height: 22px;
+            border: none; border-radius: 50%;
+            background: rgba(255,255,255,0.7);
+            cursor: pointer; font-size: 11px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .ctrl-btn:hover { background: rgba(255,255,255,0.95); }
+        .ctrl-btn:disabled { opacity: 0.3; cursor: default; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 상단: 노란 말풍선 -->
+        <div id="bubble-zone">
+            <div id="yellow-bubble"></div>
+        </div>
+
+        <!-- 중단: 마스코트 -->
+        <div id="pet-zone">
+            <div id="pet-container">
+                <canvas id="live2d-canvas"></canvas>
+                <img id="static-image" alt="다앎쥐" draggable="false">
+                <img id="placeholder" alt="placeholder" draggable="false">
+            </div>
+            <div class="controls">
+                <button class="ctrl-btn" id="btn-smaller" title="작게">−</button>
+                <button class="ctrl-btn" id="btn-bigger" title="크게">+</button>
+                <button class="ctrl-btn" id="btn-settings" title="설정">⚙</button>
+                <button class="ctrl-btn" id="btn-close" title="닫기">✕</button>
+            </div>
+        </div>
+
+        <!-- 하단: 입력창 + 도구 버튼 -->
+        <div id="input-zone">
+            <div id="chat-row">
+                <input type="text" id="inline-input" placeholder="다앎쥐에게 메시지..." autocomplete="off">
+                <button id="inline-send" title="보내기">➤</button>
+                <button id="inline-stop" title="정지">■</button>
+            </div>
+            <div id="toolbar">
+                <button class="tool-btn" id="history-btn">📜 기록</button>
+                <button class="tool-btn" id="settings-btn">⚙️ 설정</button>
+            </div>
+        </div>
+
+        <!-- 대화 기록 오버레이 -->
+        <div id="history-overlay">
+            <div id="history-header">
+                <span>대화 기록</span>
+                <button id="history-close">×</button>
+            </div>
+            <div id="history-list">
+                <div class="hist-empty">아직 대화 기록이 없어요.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 이미지/텍스트 기본 드래그 차단 (바탕화면 복사 현상 방지)
+        document.addEventListener('dragstart', (e) => e.preventDefault());
+        document.addEventListener('drag', (e) => e.preventDefault());
+
+        // 콘솔 포워딩
+        if (window.electronAPI?.rendererLog) {
+            const _log = console.log, _warn = console.warn, _error = console.error;
+            for (const level of ['log', 'warn', 'error']) {
+                const orig = console[level];
+                console[level] = (...args) => {
+                    orig.apply(console, args);
+                    try { window.electronAPI.rendererLog(level, args.map(String)); } catch {}
+                };
+            }
+        }
+    </script>
+    <script src="src/renderer/model-adapter.js"></script>
+    <script src="src/renderer/tools.js"></script>
+    <script src="src/renderer/chat.js"></script>
+    <script src="src/renderer/mascot-chat.js"></script>
+    <script>
+        // ============================================================
+        // 마스코트 어댑터 초기화 (기존 로직 유지)
+        // ============================================================
+        // 창 크기 프리셋 (가로, 세로) — 세로가 더 긴 다앎쥐 전용 비율
+        const sizePresets = [
+            { w: 260, h: 440 },
+            { w: 320, h: 520 },
+            { w: 380, h: 620 },
+            { w: 440, h: 720 }
+        ];
+        let currentSizeIndex = 1;
+        let currentAdapter = null;
+
+        async function initModel() {
+            try {
+                const config = await window.electronAPI.loadConfig();
+                const modelConfig = config.model || { type: 'image' };
+                currentAdapter = createModelAdapter(modelConfig);
+                const container = document.getElementById('pet-container');
+                await currentAdapter.load(container);
+                console.log('[PixelSage] Model loaded, type:', currentAdapter.getType());
+            } catch (error) {
+                console.warn('[PixelSage] Model load failed, falling back to placeholder:', error);
+                currentAdapter = new NullAdapter({});
+                await currentAdapter.load(document.getElementById('pet-container'));
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (currentAdapter) currentAdapter.resize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================================
+        // 컨트롤 버튼
+        // ============================================================
+        function updateSizeBtns() {
+            document.getElementById('btn-smaller').disabled = (currentSizeIndex <= 0);
+            document.getElementById('btn-bigger').disabled = (currentSizeIndex >= sizePresets.length - 1);
+        }
+        updateSizeBtns();
+
+        document.getElementById('btn-smaller').addEventListener('click', () => {
+            if (currentSizeIndex <= 0) return;
+            currentSizeIndex--;
+            const s = sizePresets[currentSizeIndex];
+            if (window.electronAPI) window.electronAPI.setWindowSize(s.w, s.h);
+            updateSizeBtns();
+        });
+        document.getElementById('btn-bigger').addEventListener('click', () => {
+            if (currentSizeIndex >= sizePresets.length - 1) return;
+            currentSizeIndex++;
+            const s = sizePresets[currentSizeIndex];
+            if (window.electronAPI) window.electronAPI.setWindowSize(s.w, s.h);
+            updateSizeBtns();
+        });
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            if (window.electronAPI && window.electronAPI.togglePanel) window.electronAPI.togglePanel();
+        });
+        document.getElementById('btn-close').addEventListener('click', () => {
+            if (window.electronAPI) window.electronAPI.closePetWindow();
+        });
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (window.electronAPI) window.electronAPI.showPetContextMenu();
+        });
+
+        if (window.electronAPI && window.electronAPI.onSizeChanged) {
+            window.electronAPI.onSizeChanged((size) => {
+                // size는 {width, height} 형태
+                const idx = sizePresets.findIndex(p => p.w === size.width && p.h === size.height);
+                currentSizeIndex = idx >= 0 ? idx : 1;
+                updateSizeBtns();
+            });
+        }
+
+        // ============================================================
+        // 표정/모션/캐릭터 업데이트 (기존 유지)
+        // ============================================================
+        if (window.electronAPI && window.electronAPI.onPlayExpression) {
+            window.electronAPI.onPlayExpression((name) => {
+                if (currentAdapter) currentAdapter.setExpression(name);
+            });
+        }
+        if (window.electronAPI && window.electronAPI.onRevertExpression) {
+            window.electronAPI.onRevertExpression(() => {
+                if (currentAdapter) currentAdapter.revertExpression();
+            });
+        }
+        if (window.electronAPI && window.electronAPI.onPlayMotion) {
+            window.electronAPI.onPlayMotion((group, index) => {
+                if (currentAdapter) currentAdapter.playMotion(group, index);
+            });
+        }
+        if (window.electronAPI && window.electronAPI.onCharacterUpdate) {
+            window.electronAPI.onCharacterUpdate((data) => {
+                console.log('[DesktopPet] Character update:', data);
+            });
+        }
+        if (window.electronAPI && window.electronAPI.onTalkingStateChanged) {
+            window.electronAPI.onTalkingStateChanged(() => { /* adapter 내부 처리 */ });
+        }
+        if (window.electronAPI && window.electronAPI.onModelConfigUpdate) {
+            window.electronAPI.onModelConfigUpdate(async () => {
+                if (currentAdapter) currentAdapter.destroy();
+                await initModel();
+            });
+        }
+
+        // 마스코트 이미지 교체 (에이전트 전환)
+        if (window.electronAPI && window.electronAPI.onMascotImageChanged) {
+            window.electronAPI.onMascotImageChanged((imagePath) => {
+                console.log('[DesktopPet] Mascot image changed:', imagePath);
+                const img = document.getElementById('static-image');
+                if (!img) return;
+                let src = imagePath;
+                if (src && !src.startsWith('file://') && !src.startsWith('http')) {
+                    src = 'file:///' + imagePath.replace(/\\/g, '/');
+                }
+                img.src = src;
+                img.style.display = 'block';
+            });
+        }
+
+        // 호버 상태 리포트
+        const petContainer = document.getElementById('pet-container');
+        petContainer.addEventListener('mouseenter', () => {
+            if (window.electronAPI?.reportHoverState) window.electronAPI.reportHoverState(true);
+        });
+        petContainer.addEventListener('mouseleave', () => {
+            if (window.electronAPI?.reportHoverState) window.electronAPI.reportHoverState(false);
+        });
+
+        function reportInteraction(type, area, durationMs, extra) {
+            if (window.electronAPI?.reportHit) {
+                window.electronAPI.reportHit({ type, area, durationMs, timestamp: Date.now(), ...extra });
+            }
+        }
+
+        // ============================================================
+        // 드래그 핸들러 (사이즈 잠금 문제 해결: setPosition만 사용)
+        // ============================================================
+        (function() {
+            let downX = 0, downY = 0, downTime = 0, isDragging = false;
+            let winX = 0, winY = 0, boundsReady = false;
+            const CLICK_THRESHOLD_MS = 300;
+            const DRAG_THRESHOLD_PX = 5;
+            const HOLD_DELAY_MS = 120;
+            const SWIPE_COOLDOWN_MS = 3000;
+            let lastSwipeTime = 0;
+            let holdTimer = null;
+            let dragReady = false;
+
+            const targets = ['live2d-canvas', 'static-image'];
+            for (const id of targets) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+
+                el.addEventListener('pointerenter', () => {
+                    if (downTime !== 0) return;
+                    const now = Date.now();
+                    if (now - lastSwipeTime < SWIPE_COOLDOWN_MS) return;
+                    lastSwipeTime = now;
+                    reportInteraction('swipe', 'body', 0);
+                });
+
+                el.addEventListener('pointerdown', (e) => {
+                    downX = e.screenX; downY = e.screenY;
+                    downTime = Date.now();
+                    isDragging = false; dragReady = false; boundsReady = false;
+                    el.setPointerCapture(e.pointerId);
+                    holdTimer = setTimeout(() => {
+                        dragReady = true;
+                        document.body.style.cursor = 'grabbing';
+                    }, HOLD_DELAY_MS);
+                    if (window.electronAPI?.getWindowBounds) {
+                        window.electronAPI.getWindowBounds().then(b => {
+                            winX = b.x; winY = b.y;
+                            boundsReady = true;
+                        }).catch(() => {});
+                    }
+                });
+
+                el.addEventListener('pointermove', (e) => {
+                    if (downTime === 0) return;
+                    const dx = e.screenX - downX;
+                    const dy = e.screenY - downY;
+                    if (!isDragging && dragReady && (Math.abs(dx) > DRAG_THRESHOLD_PX || Math.abs(dy) > DRAG_THRESHOLD_PX)) {
+                        isDragging = true;
+                    }
+                    // 드래그 시 위치만 이동 (사이즈는 잠그지 않음)
+                    if (isDragging && boundsReady && window.electronAPI?.setWindowPosition) {
+                        window.electronAPI.setWindowPosition(
+                            Math.round(winX + dx), Math.round(winY + dy)
+                        );
+                    }
+                });
+
+                el.addEventListener('pointerup', (e) => {
+                    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+                    document.body.style.cursor = '';
+                    const elapsed = Date.now() - downTime;
+                    const dx = Math.abs(e.screenX - downX);
+                    const dy = Math.abs(e.screenY - downY);
+                    downTime = 0;
+                    dragReady = false;
+
+                    if (isDragging) {
+                        reportInteraction('drag', 'body', elapsed);
+                    } else if (elapsed < CLICK_THRESHOLD_MS && dx < DRAG_THRESHOLD_PX && dy < DRAG_THRESHOLD_PX) {
+                        // 클릭 = 인라인 입력창 포커스 (Rocky 스타일)
+                        const input = document.getElementById('inline-input');
+                        if (input && !input.disabled) input.focus();
+                        reportInteraction('click', 'body', elapsed);
+                    }
+                    isDragging = false;
+                });
+            }
+        })();
+
+        // ============================================================
+        // 초기화
+        // ============================================================
+        initModel();
+        console.log('[DesktopPet] Window loaded');
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+.claude/
+voicevox_core/
+archive/
+manyread/short/
+manyread/user/
+nul
+build.bat
+
+# 사용자 설정 (API 키 포함) — 커밋하지 않음
+config.json

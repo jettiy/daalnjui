@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>다앎쥐 Panel</title>
+    <style>
+        /* ============================================================
+           PixelSage Design System — Atmospheric Glass
+           design.md "Atmospheric Glass" + Material 3 토큰 융합
+           ============================================================ */
+        :root {
+            /* Surface ramp — 심층 네이비 글래스 */
+            --bg-base:        #0b1326;
+            --bg-glass:       rgba(20, 28, 46, 0.72);
+            --bg-card:        rgba(30, 41, 59, 0.65);
+            --bg-card-hover:  rgba(40, 52, 72, 0.78);
+            --bg-input:       rgba(15, 23, 42, 0.55);
+
+            /* Borders — 흰색 alpha */
+            --border:         rgba(255, 255, 255, 0.08);
+            --border-strong:  rgba(255, 255, 255, 0.15);
+            --border-accent:  rgba(126, 231, 135, 0.35);
+
+            /* Text ramp */
+            --text-primary:   #e6edf3;
+            --text-secondary: #9ba8c4;
+            --text-tertiary:  #6b7693;
+
+            /* Accents — PixelSage 정체성 */
+            --accent:         #7ee787;
+            --accent-dim:     #4a8a52;
+            --accent-glow:    rgba(126, 231, 135, 0.16);
+            --highlight:      #f0c674;
+            --link:           #6cb6ff;
+            --danger:         #ff6b6b;
+
+            /* Radii */
+            --r-sm: 8px;
+            --r-md: 12px;
+            --r-lg: 16px;
+
+            /* Shadows — 틴트 */
+            --shadow-panel: 0 10px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-card:  0 2px 12px rgba(0, 0, 0, 0.3);
+            --shadow-glow:  0 0 24px var(--accent-glow);
+
+            /* Typography */
+            --font: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI',
+                    system-ui, 'Malgun Gothic', '맑은 고딕', 'Microsoft YaHei', sans-serif;
+            --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-app-region: no-drag;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        body {
+            font-family: var(--font);
+            font-size: 12px;
+            color: var(--text-primary);
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        /* ============================================================
+           Panel — 메인 글래스 컨테이너
+           ============================================================ */
+        .panel {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-glass);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--r-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow-panel);
+            animation: panelIn 0.24s var(--ease);
+        }
+        /* 내부 광역 하이라이트 — 글래스 꼭대기 반사광 */
+        .panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: var(--r-lg);
+            background: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.06) 0%,
+                rgba(255, 255, 255, 0.0) 30%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        /* 패널 내용은 꼭대기 글로우 위에 */
+        .panel-header, .tab-bar, .tab-content { position: relative; z-index: 1; }
+
+        @keyframes panelIn {
+            0%   { opacity: 0; transform: translateX(-16px) scale(0.98); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        .panel.fade-out {
+            animation: panelOut 0.16s ease-in forwards;
+        }
+        @keyframes panelOut {
+            0%   { opacity: 1; transform: translateX(0) scale(1); }
+            100% { opacity: 0; transform: translateX(-12px) scale(0.98); }
+        }
+
+        /* ============================================================
+           Header
+           ============================================================ */
+        .panel-header {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(15, 22, 38, 0.5);
+            border-bottom: 1px solid var(--border);
+            min-height: 36px;
+            cursor: grab;
+        }
+        .panel-header:active { cursor: grabbing; }
+
+        .panel-title {
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            flex: 1;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 2px 8px;
+            line-height: 1.2;
+            border-radius: var(--r-sm);
+            transition: all 0.18s var(--ease);
+        }
+        .close-btn:hover {
+            background: rgba(255, 107, 107, 0.18);
+            color: var(--danger);
+            border-color: rgba(255, 107, 107, 0.35);
+        }
+
+        /* ============================================================
+           Tab bar
+           ============================================================ */
+        .tab-bar {
+            display: flex;
+            background: rgba(11, 19, 38, 0.45);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            position: relative;
+        }
+        .tab-bar::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 0;
+            padding: 9px 4px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+            white-space: nowrap;
+            font-family: inherit;
+            letter-spacing: -0.005em;
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            text-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        /* ============================================================
+           Content area
+           ============================================================ */
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 12px;
+            color: var(--text-primary);
+            font-size: 12px;
+            line-height: 1.55;
+            min-height: 0;
+        }
+        .tab-content::-webkit-scrollbar { width: 6px; }
+        .tab-content::-webkit-scrollbar-track { background: transparent; }
+        .tab-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        .tab-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .view { display: none; }
+        .view.active {
+            display: block;
+            min-height: 100%;
+            animation: viewFade 0.22s var(--ease);
+        }
+        @keyframes viewFade {
+            from { opacity: 0; transform: translateY(4px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============================================================
+           Chat
+           ============================================================ */
+        .chat-log {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .chat-msg {
+            position: relative;
+            padding: 8px 11px;
+            border-radius: var(--r-md);
+            max-width: 86%;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: 12px;
+            animation: msgIn 0.26s var(--ease);
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .chat-msg.user {
+            background: linear-gradient(135deg,
+                rgba(126, 231, 135, 0.18),
+                rgba(126, 231, 135, 0.08));
+            border: 1px solid rgba(126, 231, 135, 0.25);
+            align-self: flex-end;
+        }
+        .chat-msg.assistant {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .chat-msg.system {
+            color: var(--text-tertiary);
+            font-size: 11px;
+            font-style: italic;
+            align-self: center;
+            background: none;
+            border: none;
+            padding: 4px 0;
+        }
+
+        /* 복사 버튼 */
+        .copy-btn {
+            display: none;
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 10px;
+            padding: 2px 7px;
+            cursor: pointer;
+            font-family: inherit;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: all 0.18s var(--ease);
+        }
+        .chat-msg:hover .copy-btn { display: block; }
+        .copy-btn:hover {
+            background: var(--accent-dim);
+            color: #fff;
+            border-color: var(--border-accent);
+        }
+
+        /* ============================================================
+           Inputs & Buttons
+           ============================================================ */
+        .chat-input-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .chat-input, .settings-row input, .settings-row select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            color: var(--text-primary);
+            padding: 7px 10px;
+            font-size: 12px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+        }
+        .chat-input {
+            flex: 1;
+        }
+        .chat-input:focus, .settings-row input:focus, .settings-row select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .send-btn, .stop-btn, .settings-btn {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+            color: #06180a;
+            border: 1px solid var(--border-accent);
+            border-radius: var(--r-sm);
+            padding: 7px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            letter-spacing: -0.005em;
+            transition: transform 0.12s var(--ease), box-shadow 0.2s var(--ease), opacity 0.2s;
+        }
+        .send-btn:hover, .settings-btn:hover {
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-1px);
+        }
+        .send-btn:active, .settings-btn:active { transform: translateY(0); }
+        .send-btn:disabled {
+            opacity: 0.35;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+        .stop-btn {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.85), #b54545);
+            color: #fff;
+            border-color: rgba(255, 107, 107, 0.4);
+            display: none;
+        }
+        .stop-btn.active { display: block; }
+
+        /* ============================================================
+           Cards — Usage / Agents / Lessons
+           ============================================================ */
+        .usage-section, .agent-card, .lesson-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: all 0.2s var(--ease);
+        }
+        .agent-card, .lesson-card { cursor: pointer; }
+        .agent-card:hover, .lesson-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-card);
+        }
+        .agent-card.active { border-left: 3px solid var(--highlight); }
+        .lesson-card.completed { border-left: 3px solid var(--accent); }
+        .lesson-card.locked { opacity: 0.4; cursor: default; }
+
+        .usage-section h3 {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 8px;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        .usage-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+        .usage-row .cost {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        .agent-name, .lesson-title {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        .lesson-status { font-size: 10px; color: var(--text-tertiary); }
+
+        /* ============================================================
+           Settings
+           ============================================================ */
+        .settings-row { margin-bottom: 12px; }
+        .settings-row label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            letter-spacing: 0.01em;
+        }
+        .settings-row input, .settings-row select { width: 100%; }
+        .settings-hint {
+            font-size: 10px;
+            color: var(--text-tertiary);
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+        .settings-btn { margin-top: 6px; }
+
+        /* ============================================================
+           Sync
+           ============================================================ */
+        .sync-note {
+            color: var(--text-tertiary);
+            font-size: 11px;
+            font-style: italic;
+            margin-top: 12px;
+            line-height: 1.6;
+        }
+
+        a {
+            color: var(--link);
+            text-decoration: none;
+            transition: color 0.15s;
+        }
+        a:hover { color: var(--accent); text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="panel" id="panel">
+        <div class="panel-header">
+            <span class="panel-title" id="panel-title">다앎쥐</span>
+            <button class="close-btn" id="close-btn">&times;</button>
+        </div>
+        <div class="tab-bar" id="tab-bar">
+            <button class="tab-btn active" data-tab="learn">학습</button>
+            <button class="tab-btn" data-tab="usage">사용량</button>
+            <button class="tab-btn" data-tab="agents">에이전트</button>
+            <button class="tab-btn" data-tab="settings">설정</button>
+            <button class="tab-btn" data-tab="sync">동기화</button>
+        </div>
+        <div class="tab-content">
+            <!-- Learn (기본 탭 — 채팅은 이제 다앎쥐 본체에서) -->
+            <div class="view active" id="view-learn">
+                <div id="lesson-list"></div>
+            </div>
+
+            <!-- Usage -->
+            <div class="view" id="view-usage">
+                <div id="usage-content"></div>
+            </div>
+
+            <!-- Agents -->
+            <div class="view" id="view-agents">
+                <div id="agent-list"></div>
+            </div>
+
+            <!-- Settings -->
+            <div class="view" id="view-settings">
+                <div class="settings-row">
+                    <label>AI 제공자</label>
+                    <select id="provider-select"></select>
+                </div>
+                <div class="settings-row">
+                    <label>모델</label>
+                    <select id="model-select"></select>
+                </div>
+                <div class="settings-row">
+                    <label>API 키</label>
+                    <input type="password" id="api-key-input" placeholder="sk-...">
+                </div>
+                <div class="settings-hint">키는 이 컴퓨터에 암호화되어 저장됩니다.</div>
+                <button class="settings-btn" id="save-key-btn">저장</button>
+                <div class="settings-row" style="margin-top: 12px;">
+                    <label>언어</label>
+                    <select id="lang-select">
+                        <option value="ko">한국어</option>
+                        <option value="en">English</option>
+                        <option value="zh">中文</option>
+                        <option value="ja">日本語</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Sync -->
+            <div class="view" id="view-sync">
+                <div class="settings-row">
+                    <button class="settings-btn" id="export-btn">내보내기</button>
+                </div>
+                <div class="settings-row">
+                    <button class="settings-btn" id="import-btn">가져오기</button>
+                </div>
+                <div class="sync-note">이 기능은 곧 추가될 예정입니다. (모바일 앱 연동 준비 중)</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="src/renderer/tools.js"></script>
+    <script src="src/renderer/chat.js"></script>
+    <script src="src/renderer/panel-ui.js"></script>
+</body>
+</html>
